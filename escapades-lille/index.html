@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Escapades depuis Lille</title>
+<meta name="claude:search" content="Carte interactive des villes à visiter à moins de 4 heures de voiture de Lille. Grandes villes, villages, lieux d'urbex légal et thermes. On clique sur un lieu pour voir ses lieux à visiter, ses spécialités, le temps de trajet et des conseils ; on filtre par durée de route. Style atlas routier, zone jaune et panneaux bleus. Idées de week-end, carte isochrone, road trip.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10212b);--ink:light-dark(#14283a,#eef4f6);--mut:light-dark(#4d6172,#a9bcc6);--line:light-dark(#d5dde2,#2c4453);--sea:light-dark(#a9d8e3,#0a1820);--land:light-dark(#f6f7f4,#1d333f);--edge:light-dark(#8fa3ad,#4b6776);--zone:light-dark(#ffd23f,#e0a800);--sign:#0b4ea2;--vil:#8a4416;--urb:#6a1b7a;--eau:#00756f;--red:light-dark(#d1202f,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,"Trebuchet MS",sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 410px;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media(max-width:820px){body{grid-template:minmax(0,46fr) minmax(0,54fr)/minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#map{position:relative;background:var(--sea);overflow:hidden}
+#map svg{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.land{fill:var(--land);stroke:var(--edge);stroke-width:1;vector-effect:non-scaling-stroke}
+.bord{fill:none;stroke:var(--edge);stroke-width:1;vector-effect:non-scaling-stroke}
+.iso{fill:var(--zone);fill-opacity:.27}
+.lim{fill:none;stroke:var(--zone);stroke-width:2;vector-effect:non-scaling-stroke}
+.circ{fill:none;stroke:var(--red);stroke-width:2.5;stroke-dasharray:9 7;vector-effect:non-scaling-stroke}
+.pays{fill:var(--mut);font-size:14px;font-style:italic;text-anchor:middle;pointer-events:none}
+.v{cursor:pointer}.v circle.d{fill:var(--sign);stroke:#fff;stroke-width:2}
+.v.far circle.d{fill:var(--bg);stroke:var(--sign);stroke-width:3}
+.v text{font-size:14px;font-weight:600;fill:var(--ink);stroke:var(--land);stroke-width:4px;paint-order:stroke;stroke-linejoin:round}
+.c1{--k:var(--vil)}.c2{--k:var(--urb)}.c3{--k:var(--eau)}
+.v.s circle.d{fill:var(--k);stroke-width:1.5}.v.s text{font-size:13px}
+.v.on circle.d{fill:var(--red);stroke:#fff}.v.on text{font-weight:800;font-size:16px}
+.v.off{display:none}
+.lille circle{fill:var(--red);stroke:#fff;stroke-width:3}.lille text{font-size:17px;font-weight:800;fill:var(--ink);stroke:var(--land);stroke-width:5px;paint-order:stroke}
+#z{position:absolute;right:12px;top:12px;display:grid;gap:6px}
+#z button{width:44px;height:44px;border:0;border-radius:8px;background:var(--bg);font-size:22px;font-weight:800;line-height:1;box-shadow:0 1px 4px #0005}
+#key{position:absolute;left:12px;bottom:10px;margin:0;padding:6px 10px;border-radius:8px;background:var(--bg);font-size:13px;line-height:1.5}
+#key i{display:inline-block;width:22px;margin-right:6px;vertical-align:middle}
+#key summary{cursor:pointer;font-weight:600;font-size:15px;min-height:32px;display:flex;align-items:center}#key summary::after{content:'▾';margin-left:8px}#key[open] summary::after{content:'▴'}#key div{padding-bottom:4px}#key u{display:inline-block;width:12px;height:12px;margin:0 11px 0 5px;border-radius:50%;background:var(--k);border:2px solid #fff;box-shadow:0 0 0 1px var(--edge);vertical-align:middle}#key u.o{background:var(--bg);border:3px solid var(--sign);box-shadow:none}
+#key .a{height:12px;background:var(--zone)}#key .b{border-top:3px dashed var(--red)}
+@media(min-width:821px){#key{bottom:auto;top:12px;padding:2px 10px}#key div{padding:0;line-height:1.45}}
+@media(max-width:820px){#z{top:auto;bottom:10px;grid-auto-flow:column}}
+</style>
+<main id="map" aria-label="Carte"><svg id="svg" preserveAspectRatio="xMidYMid meet"></svg>
+<div id="z"><button id="zin" aria-label="Zoomer">+</button><button id="zout" aria-label="Dézoomer">−</button><button id="zr" aria-label="Vue d'ensemble">⤢</button></div>
+<details id="key"><summary>Légende</summary>
+<div><u style="--k:var(--red)"></u>Lille, point de départ</div>
+<div><u style="--k:var(--sign)"></u>Grande ville</div>
+<div><u class="c1"></u>Petite ville ou village</div>
+<div><u class="c2"></u>Urbex accessible</div>
+<div><u class="c3"></u>Thermes</div>
+<div><u class="o"></u>Juste au-delà de 4 h</div>
+<div><i class="a"></i>4 h par la route, plus foncé = plus proche</div>
+<div><i class="b"></i>Cercle de <span id="ray"></span> km à vol d'oiseau</div></details></main>
+<style>
+#side{overflow-y:auto;overscroll-behavior:contain;padding:20px 20px 28px;border-left:1px solid var(--line)}
+h1{font-size:32px;line-height:1.05;margin:0 0 6px;font-weight:800}
+#side p{margin:0 0 12px}.mut{color:var(--mut);font-size:14px}
+#f{display:flex;gap:6px;margin:12px 0}
+#f button{flex:1;min-height:44px;border:2px solid var(--sign);border-radius:8px;background:none;font-weight:600;padding:0 4px}
+#f [aria-pressed=true]{background:var(--sign);color:#fff}
+#ty{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}#ty button{flex:1 1 auto;min-height:44px;border:2px solid var(--c,var(--ink));border-radius:8px;background:none;font-weight:600;padding:0 8px}#ty [aria-pressed=true]{background:var(--c,var(--ink));color:#fff}#ty [data-t=""][aria-pressed=true]{color:var(--bg)}#ty [data-t="0"]{--c:var(--sign)}#ty [data-t="1"]{--c:var(--vil)}#ty [data-t="2"]{--c:var(--urb)}#ty [data-t="3"]{--c:var(--eau)}#f{margin-top:0}
+#l b i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--k,var(--sign));margin-right:8px}.sign.s{--sign:var(--k)}
+#l{list-style:none;margin:0;padding:0}
+#l button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;width:100%;text-align:start;background:none;border:0;border-top:1px solid var(--line);padding:11px 2px}
+#l button:hover b{color:var(--red)}
+#l b{font-size:18px}#l em{font-style:normal;font-weight:800}#l span{grid-column:1/-1}
+#back{background:none;border:0;padding:0;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.sign{background:var(--sign);color:#fff;border-radius:12px;padding:16px 18px 14px;box-shadow:inset 0 0 0 3px var(--sign),inset 0 0 0 5px #fff;margin-bottom:14px}
+.sign h2{margin:0;font-size:34px;line-height:1.05;font-weight:800;overflow-wrap:anywhere}
+.sign div{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px;font-weight:600}
+#c h3{font-size:20px;margin:20px 0 4px}
+#c ul{list-style:none;margin:0;padding:0}
+#c li a{display:block;padding:10px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}
+#c li b{display:block;font-size:17px;text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:4px}
+.go{display:block;text-align:center;background:var(--red);color:light-dark(#fff,#10212b);font-weight:800;text-decoration:none;padding:12px;border-radius:8px;margin-top:18px}
+@media(max-width:820px){#side{border:0;border-top:1px solid var(--line);padding:14px 16px 24px}h1{font-size:26px}.sign h2{font-size:28px}}
+</style>
+<aside id="side">
+<section id="home"><h1>4 h de route autour de Lille</h1>
+<p>Touche un lieu, sur la carte ou dans la liste, pour voir quoi y visiter.</p>
+<div id="ty" role="group" aria-label="Type de lieu"></div>
+<div id="f" role="group" aria-label="Temps de route maximum"></div>
+<p id="note" hidden>Uniquement des lieux ouverts au public ou visitables avec un guide. Regarde sans forcer d'accès : entrer dans un bâtiment fermé est illégal et dangereux.</p>
+<ul id="l"></ul>
+<p class="mut" style="margin-top:14px">Temps calculés sans trafic ni pause, arrondis à 5 min (OSRM, OpenStreetMap). Pour l'Angleterre : tunnel compris, plus 40 min estimées pour l'embarquement. Points creux : villes juste au-delà des 4 h. Fond de carte : Natural Earth.</p></section>
+<section id="c" hidden></section></aside>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="carte.js"></script><script src="villes.js"></script><script src="villages.js"></script><script src="themes.js"></script>
+<script>{
+const $=i=>document.getElementById(i),hm=m=>m<60?m+' min':(m/60|0)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'');
+VILLES.forEach(v=>{[v.x,v.y,v.m,v.km]=GEO.xy[v.n]});VILLES.sort((a,b)=>a.m-b.m);
+$('ray').textContent=GEO.R;
+if(innerWidth>820)$('key').open=true;
+let ty='',max=999,cur=null,k=1;
+const lands=GEO.land.map(l=>`<path class="land" d="${l[1]}"/>`).join('');
+const PAYS=[['France',420,600],['Belgique',560,420],['Pays-Bas',745,130],['Allemagne',905,330],['Angleterre',95,150]];
+$('svg').innerHTML=`<defs><clipPath id="cl">${GEO.land.map(l=>`<path d="${l[1]}"/>`).join('')}</clipPath></defs><g id="g">${lands}
+<g clip-path="url(#cl)">${GEO.iso.map(d=>`<path class="iso" fill-rule="evenodd" d="${d}"/>`).join('')}<path class="lim" d="${GEO.iso[3]}"/></g>
+${GEO.land.map(l=>`<path class="bord" d="${l[1]}"/>`).join('')}<path class="circ" d="${GEO.circ}"/></g>
+<g id="pp">${PAYS.map(p=>`<text class="pays">${p[0]}</text>`).join('')}</g>
+<g id="pts">${VILLES.map((v,i)=>`<g class="v${v.m>240?' far':''}${v.c?' s c'+v.c:''}" data-i="${i}" tabindex="0" role="button" aria-label="${v.n}, ${hm(v.m)}"><circle r="20" fill="transparent"/><circle class="d" r="${v.c?5:6.5}"/><text>${v.n}</text></g>`).join('')}
+<g class="lille"><circle r="9"/><text x="-14" y="6" text-anchor="end">Lille</text></g></g>`;
+const svg=d3.select('#svg'),pts=[...document.querySelectorAll('.v')],pay=[...document.querySelectorAll('.pays')],li=document.querySelector('.lille');
+let T=d3.zoomIdentity;
+const cv=document.createElement('canvas').getContext('2d');
+function place(){
+ $('g').setAttribute('transform',T);
+ const at=(e,x,y)=>e.setAttribute('transform',`translate(${T.applyX(x)},${T.applyY(y)})`);
+ const [lx,ly]=GEO.xy.Lille;at(li,lx,ly);
+ const W=svg.node().clientWidth,X=T.applyX(lx),Y=T.applyY(ly),used=[[X-60,Y-12,X+12,Y+12]];
+ const dots=VILLES.map(v=>[T.applyX(v.x),T.applyY(v.y)]);
+ const hit=(r,me)=>used.some(u=>r[0]<u[2]&&r[2]>u[0]&&r[1]<u[3]&&r[3]>u[1])||dots.some((d,j)=>j!==me&&!pts[j].classList.contains('off')&&d[0]>r[0]-5&&d[0]<r[2]+5&&d[1]>r[1]-3&&d[1]<r[3]+3);
+ const pri=['Paris','Amsterdam','Bruxelles','Londres','Cologne','Reims','Rouen','Luxembourg','Bruges','Anvers'];
+ const ord=VILLES.map((v,i)=>i).sort((a,b)=>(b===cur)-(a===cur)||!!VILLES[a].c-!!VILLES[b].c||(pri.indexOf(VILLES[b].n)>=0)-(pri.indexOf(VILLES[a].n)>=0));
+ for(const i of ord){const e=pts[i],t=e.lastElementChild,[x,y]=dots[i];e.setAttribute('transform',`translate(${x},${y})`);
+  if(e.classList.contains('off'))continue;
+  cv.font=(i===cur?'800 16px':VILLES[i].c?'600 13px':'600 14px')+' Overpass,"Trebuchet MS"';const w=cv.measureText(VILLES[i].n).width+3;
+  const o=[[11,5,'start',11,-9],[-11,5,'end',-11-w,-9],[0,-12,'middle',-w/2,-25],[0,23,'middle',-w/2,9]];
+  const f=o.find(q=>{const r=[x+q[3],y+q[4],x+q[3]+w,y+q[4]+17];return r[0]>2&&r[2]<W-2&&!hit(r,i)})||(i===cur?o[0]:null);
+  t.style.display=f?'':'none';if(f){t.setAttribute('x',f[0]);t.setAttribute('y',f[1]);t.setAttribute('text-anchor',f[2]);used.push([x+f[3],y+f[4],x+f[3]+w,y+f[4]+17])}}
+ pay.forEach((e,i)=>{const x=T.applyX(PAYS[i][1]),y=T.applyY(PAYS[i][2]);at(e,PAYS[i][1],PAYS[i][2]);e.style.display=x<45||x>W-45||hit([x-40,y-13,x+40,y+5],-1)?'none':''});
+}
+const zoom=d3.zoom().on('zoom',e=>{T=e.transform;place()});
+svg.call(zoom).on('dblclick.zoom',null);
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches,go=t=>still?svg.call(zoom.transform,t):svg.transition().duration(500).call(zoom.transform,t);
+let base;
+function fit(){const w=svg.node().clientWidth,h=svg.node().clientHeight;if(!w)return;
+ const c=document.querySelector('.circ').getBBox(),lo=GEO.xy['Londres'],b=[Math.min(c.x,lo[0])-12,c.y-10,c.x+c.width+45,GEO.xy['Orléans'][1]+30],low=w<600?58:0,s=Math.min(w/(b[2]-b[0]),(h-low)/(b[3]-b[1]));
+ base=d3.zoomIdentity.translate(w/2-s*(b[0]+b[2])/2,(h-low)/2-s*(b[1]+b[3])/2).scale(s);
+ zoom.scaleExtent([s*.8,s*9]).translateExtent([[-250,-250],[1250,1180]]);return base}
+const focus=v=>{const w=svg.node().clientWidth,h=svg.node().clientHeight,s=Math.max(T.k,base.k*2.1);go(d3.zoomIdentity.translate(w/2-s*v.x,h/2-s*v.y).scale(s))};
+$('zin').onclick=()=>svg.transition().duration(still?0:250).call(zoom.scaleBy,1.6);
+$('zout').onclick=()=>svg.transition().duration(still?0:250).call(zoom.scaleBy,1/1.6);
+$('zr').onclick=()=>go(fit());
+const out=v=>v.m>max||(ty!==''&&v.c!==+ty);
+function list(){
+ $('ty').innerHTML=[['','Tout'],['0','Grandes villes'],['1','Petites villes'],['2','Urbex'],['3','Thermes']].map(([t,l])=>`<button data-t="${t}" aria-pressed="${t===ty}">${l}</button>`).join('');
+ $('f').innerHTML=[[60,'1 h'],[120,'2 h'],[180,'3 h'],[240,'4 h'],[999,'Tout']].map(([m,t])=>`<button data-m="${m}" aria-pressed="${m===max}">${t}</button>`).join('');
+ $('note').hidden=ty!=='2';
+ $('l').innerHTML=VILLES.map((v,i)=>out(v)?'':`<li><button data-i="${i}"><b${v.c?` class="c${v.c}"`:''}><i></i>${v.n}</b><em>${hm(v.m)}</em><span class="mut">${v.a}</span></button></li>`).join('');
+ pts.forEach((e,i)=>e.classList.toggle('off',out(VILLES[i])&&i!==cur));place()}
+let mem=0;
+function show(i){
+ if(cur===null)mem=$('side').scrollTop;
+ cur=i;const v=VILLES[i],q=encodeURIComponent;
+ pts.forEach((e,j)=>e.classList.toggle('on',j===i));pts[i].parentNode.insertBefore(pts[i],li);
+ $('c').innerHTML=`<button id="back">Retour à la liste</button><div class="sign${v.c?' s c'+v.c:''}"><h2>${v.n}</h2><div><span>${hm(v.m)} · ${v.km} km</span><span>${v.p}</span></div></div>
+<p>${v.a} <b>Prévois ${v.j}.</b></p><h3>À visiter</h3><ul>${v.v.map(s=>`<li><a href="https://www.google.com/search?udm=2&q=${q(s[0]+' '+v.n)}" target="_blank" rel="noopener"><b>${s[0]}</b>${s[1]}</a></li>`).join('')}</ul>
+<p class="mut">Touche un lieu pour voir des photos.</p><h3>${v.r?v.r[0]:'À goûter'}</h3><p>${v.r?v.r[1]:v.g}</p><h3>Bon à savoir</h3><p>${v.t}</p>
+<a class="go" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=Lille&destination=${q((v.o||v.n)+', '+v.p)}&travelmode=driving">Itinéraire depuis Lille</a>`;
+ $('home').hidden=true;$('c').hidden=false;$('side').scrollTop=0;list();focus(v);$('back').onclick=home}
+function home(){cur=null;pts.forEach(e=>e.classList.remove('on'));$('c').hidden=true;$('home').hidden=false;list();$('side').scrollTop=mem;go(fit())}
+$('ty').onclick=e=>{const b=e.target.closest('button');if(b){ty=b.dataset.t;list()}};
+$('f').onclick=e=>{const b=e.target.closest('button');if(b){max=+b.dataset.m;list()}};
+$('l').onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)};
+$('svg').addEventListener('click',e=>{const [x,y]=d3.pointer(e,$('svg'));let b=-1,m=26;VILLES.forEach((v,i)=>{if(pts[i].classList.contains('off'))return;const q=Math.hypot(T.applyX(v.x)-x,T.applyY(v.y)-y);if(q<m){m=q;b=i}});const g=e.target.closest('text')&&e.target.closest('.v');if(g)b=+g.dataset.i;if(b>=0)show(b)});
+$('pts').addEventListener('keydown',e=>{const g=e.target.closest('.v');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();show(+g.dataset.i)}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&cur!==null)home()});
+list();
+const ro=new ResizeObserver(()=>{const b=fit();if(!b)return;if(cur===null)svg.call(zoom.transform,b);else focus(VILLES[cur])});ro.observe($('map'));
+document.fonts?.ready.then(place);
+}</script></body></html>
